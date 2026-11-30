@@ -350,7 +350,7 @@ async function renderPrivate() {
   const dates = COLS.map((_, i) => new Date(w0.getTime() + i * 864e5));
   const keys = dates.map(d => d.toISOString().slice(0, 10));
   const from = new Date(Math.max(Date.now(), w0.getTime() - 14 * 36e5)).toISOString();
-  const to = new Date(w0.getTime() + 6 * 864e5).toISOString();
+  const to = new Date(w0.getTime() + 7 * 864e5 - 1).toISOString();
   const who = staffSel ? [staffSel] : staff.length ? staff : [null];
   const lists = await Promise.all(who.map(p => BOOKING.times(PRIVATE, { from, to, step: 60, ...(p ? { staff: p.id } : {}) })
     .then(l => l.map(t => ({ ...t, who: p }))).catch(() => [])));
