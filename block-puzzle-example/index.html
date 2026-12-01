@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <style>html{touch-action:manipulation}canvas,#board{touch-action:none}</style>
   <title>Bloques</title>
+  <script>try{var s=JSON.parse(localStorage.getItem('47ZPK.settings')||'{}');var t=s.tema||'dark';if(t==='system')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';document.documentElement.setAttribute('data-theme',t)}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script>
   <meta name="description" content="Coloca las piezas en el tablero de 8×8, llena filas y columnas y bate tu récord. Cada día, un reto con las mismas piezas para todos." />
   <link rel="stylesheet" href="main.css" />
   <script src="https://neblla.com/connect/app.js"></script>
@@ -32,8 +33,11 @@
         <label for="nameInput" data-i18n="name_label">¿Cómo te llamamos en el ranking?</label>
         <div class="row"><input id="nameInput" maxlength="24" data-i18n-placeholder="name_placeholder" placeholder="Tu nombre" /><button id="nameSave" class="small" data-i18n="save">Guardar</button></div>
       </div>
-      <div class="board-title"><span data-i18n="board_title">Ranking de hoy</span> <span class="seg"><button data-board="reto" class="on" data-i18n="seg_reto">Reto</button><button data-board="libre" data-i18n="seg_libre">Libre</button></span></div>
+      <div data-nb-panel="ranking">
+      <div class="board-title"><span id="boardTitle">Ranking de hoy</span> <select data-nb="periodo" class="nbx-period" aria-label="Periodo"></select> <span class="seg"><button data-board="reto" class="on" data-i18n="seg_reto">Reto</button><button data-board="libre" data-i18n="seg_libre">Libre</button></span></div>
       <ol class="ranking" id="ranking"><li class="muted" data-i18n="loading">Cargando…</li></ol>
+      <button type="button" data-nb="login" class="small nbx-rank-login">Login</button>
+      </div>
       <p class="hint" id="homeHint"></p>
       <div class="lang-box" data-neblla-lang-switcher></div>
     </section>
@@ -50,19 +54,20 @@
     </section>
 
     <!-- Fin -->
-    <section id="end" class="screen hidden">
+    <section id="end" class="screen hidden" data-nb-panel="cierre">
       <div class="end-card">
         <div class="end-title" id="endTitle"></div>
         <div class="end-score" id="endScore">0</div>
         <div class="end-lines" id="endLines"></div>
         <div class="end-actions">
-          <button id="btnAgain" class="primary" data-i18n="btn_again">Otra partida</button>
+          <button id="btnAgain" class="primary" data-nb="revancha" data-i18n="btn_again">Otra partida</button>
           <button id="btnHome" data-i18n="btn_home">Inicio</button>
         </div>
       </div>
     </section>
   </main>
   <div class="ghost hidden" id="ghost"></div>
+  <script src="modulos.js"></script>
   <script src="client.js"></script>
 </body>
 </html>

@@ -16,6 +16,7 @@
 
 window.onNeblla = async (neblla) => {
   await nebllaLang.ready;
+  if (window.NBX) NBX.init(neblla);   // módulos comunes de juego (modulos.js)
   const N = 8;
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -113,6 +114,7 @@ window.onNeblla = async (neblla) => {
     for (const [y, x] of cleared) G.board[y][x] = 0;
     const n = rows.length + cols.length;
     if (n) { gained += points(n); G.lines += n; }
+    if (window.NBX) NBX.sfx(n ? 'clear' : 'place', n);
     G.score += gained;
     if (G.tray.every((p) => !p)) refill();
     renderBoard(cleared);
@@ -300,7 +302,7 @@ window.onNeblla = async (neblla) => {
     const ol = $('ranking');
     const board = rankBoard;
     try {
-      const top = await neblla.scores.top(board, { period: 'day', limit: 10 });
+      const top = await neblla.scores.top(board, { period: window.NBX ? NBX.periodo() : 'day', limit: 10 });
       if (board !== rankBoard) return;
       ol.innerHTML = top.length
         ? top.map((x) => `<li class="${x.me ? 'me' : ''}"><span class="pos">${fmt(x.place)}</span><span class="nm">${esc(x.info?.name || T('player'))}</span><span class="pts">${fmt(x.value)}</span></li>`).join('')
@@ -332,6 +334,7 @@ window.onNeblla = async (neblla) => {
   }
 
   async function startGame(mode) {
+    if (window.NBX) NBX.tap();
     let run = null, seed = (Math.random() * 4294967296) >>> 0;
     if (mode === 'reto') {
       if (!me().loggedIn) { await login(); if (!me().loggedIn) return; }
@@ -384,6 +387,7 @@ window.onNeblla = async (neblla) => {
     neblla.db.save({ record: d.record, played: d.played, ...(g.mode === 'reto' ? { streak: d.streak, lastReto: d.lastReto } : {}) });
     if (record && g.score > 0) add(() => T('new_record'));
     if (g.mode === 'reto') add(() => T('streak_line', { days: days(d.streak) }));
+    if (window.NBX) for (const id of NBX.partida({ mode: g.mode, score: g.score, lines: g.lines, record, streak: d.streak || 0 }).nuevos) add(() => NBX.logroHtml(id));
     end.checking = !!g.run;
     renderEnd();
     if (!g.run) {
@@ -429,6 +433,7 @@ window.onNeblla = async (neblla) => {
 
   neblla.auth.on('login', () => renderHome());
   neblla.auth.on('logout', () => renderHome());
+  window.addEventListener('nbx:periodo', () => loadRanking());
   renderMeta();
   renderHome();
   neblla.auth.login({ silent: true, scopes: ['friends'] }).catch(() => false);
