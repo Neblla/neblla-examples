@@ -29,6 +29,14 @@
         <span class="mode-title" data-i18n="mode_libre">Partida libre</span>
         <span class="mode-sub" id="libreSub"></span>
       </button>
+      <button class="mode mode-duel" id="btnDuelBot">
+        <span class="mode-title" data-i18n="mode_duel_bot">Duelo contra el bot</span>
+        <span class="mode-sub" data-i18n="mode_duel_bot_sub"></span>
+      </button>
+      <button class="mode mode-duel" id="btnDuelPass">
+        <span class="mode-title" data-i18n="mode_duel_pass">Duelo en este móvil</span>
+        <span class="mode-sub" data-i18n="mode_duel_pass_sub"></span>
+      </button>
       <div class="name-box hidden" id="nameBox">
         <label for="nameInput" data-i18n="name_label">¿Cómo te llamamos en el ranking?</label>
         <div class="row"><input id="nameInput" maxlength="24" data-i18n-placeholder="name_placeholder" placeholder="Tu nombre" /><button id="nameSave" class="small" data-i18n="save">Guardar</button></div>
@@ -49,6 +57,7 @@
         <div class="hud-mode" id="hudMode"></div>
         <div class="hud-score"><span id="score">0</span><small id="best"></small></div>
       </div>
+      <div class="duel hidden" id="duelBar"><span id="duelYou"></span><span id="duelFoe"></span></div>
       <div class="board-wrap"><div class="board" id="board"></div><div class="combo hidden" id="combo"></div></div>
       <div class="tray" id="tray"></div>
     </section>
@@ -60,6 +69,7 @@
         <div class="end-score" id="endScore">0</div>
         <div class="end-lines" id="endLines"></div>
         <div class="end-actions">
+          <button id="btnDuelNext" class="primary hidden" data-i18n="duel_go">Empezar</button>
           <button id="btnAgain" class="primary" data-nb="revancha" data-i18n="btn_again">Otra partida</button>
           <button id="btnHome" data-i18n="btn_home">Inicio</button>
         </div>
@@ -68,6 +78,7 @@
   </main>
   <div class="ghost hidden" id="ghost"></div>
   <script src="modulos.js"></script>
+  <script src="duelo.js"></script>
   <script src="client.js"></script>
 <div style="position:fixed;top:max(6px,env(safe-area-inset-top));left:6px;z-index:40"><span data-neblla-firma data-publico="general" data-lado="izquierda"></span></div>
 <script async src="https://neblla.com/interno/firma.js?app=47ZPK"></script>

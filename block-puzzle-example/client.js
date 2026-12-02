@@ -241,6 +241,7 @@ window.onNeblla = async (neblla) => {
   function show(id) {
     screen = id;
     for (const s of ['home', 'game', 'end']) $(s).classList.toggle('hidden', s !== id);
+    if (id !== 'game') $('duelBar').classList.add('hidden');
   }
   const me = () => neblla.auth.me || {};
   const data = () => neblla.db.data || {};
@@ -325,7 +326,8 @@ window.onNeblla = async (neblla) => {
 
   function renderHud() {
     if (!G) return;
-    $('hudMode').textContent = G.mode === 'reto'
+    $('hudMode').textContent = G.mode.startsWith('duel') ? T(G.mode === 'duelbot' ? 'mode_duel_bot' : 'mode_duel_pass')
+      : G.mode === 'reto'
       ? T('hud_reto', { date: new Date().toLocaleDateString(nebllaLang.lang, { day: 'numeric', month: 'long' }) })
       : T('mode_libre');
     $('best').textContent = data().record ? T('best', { n: fmt(data().record) }) : '';
@@ -362,7 +364,7 @@ window.onNeblla = async (neblla) => {
   let end = null;   // { mode, score, lines: [() => html], checking }
   function renderEnd() {
     if (!end) return;
-    $('endTitle').textContent = T(end.mode === 'reto' ? 'end_title_reto' : 'end_title_free');
+    $('endTitle').textContent = end.title ? end.title() : T(end.mode === 'reto' ? 'end_title_reto' : 'end_title_free');
     $('endScore').textContent = fmt(end.score);
     $('endLines').innerHTML = end.lines.map((f) => `<div class="end-line">${f()}</div>`).join('')
       + (end.checking ? `<div class="end-line muted">${esc(T('checking'))}</div>` : '');
@@ -372,6 +374,7 @@ window.onNeblla = async (neblla) => {
     if (!G || G.over) return;
     G.over = true;
     const g = G;
+    if (g.mode.startsWith('duel')) return endDuel(g);
     show('end');
     end = { mode: g.mode, score: g.score, lines: [], checking: false };
     const add = (f) => end.lines.push(f);
@@ -414,12 +417,99 @@ window.onNeblla = async (neblla) => {
     renderEnd();
   }
 
+  // ── Duelo: las mismas piezas (misma semilla) para los dos; gana quien más puntos saque ─────
+  // «Contra el bot»: el bot juega solo en su propio tablero (duelo.js, el mismo motor que este
+  // archivo). «En este móvil»: juega uno, se pasa el móvil y juega el otro con la misma semilla.
+  // No hay ranking ni se envía nada a Neblla.
+  const duel = { kind: null, seed: 0, scores: [], bot: null, timer: null, turn: 0, done: false };
+  const stopBot = () => { clearInterval(duel.timer); duel.timer = null; };
+  const duelName = (i) => T('duel_player', { n: i + 1 });
+  function updateDuel() {
+    const bar = $('duelBar');
+    if (!G || !G.mode.startsWith('duel')) { bar.classList.add('hidden'); return; }
+    bar.classList.remove('hidden');
+    if (duel.kind === 'duelbot') {
+      $('duelYou').textContent = T('duel_you') + ' · ' + fmt(G.score);
+      $('duelFoe').textContent = T('duel_bot_name') + ' · ' + fmt(duel.bot ? duel.bot.score : 0);
+    } else {
+      $('duelYou').textContent = duelName(duel.turn) + ' · ' + fmt(G.score);
+      $('duelFoe').textContent = duel.turn ? duelName(0) + ' · ' + fmt(duel.scores[0] || 0) : '';
+    }
+  }
+  function botStep() {
+    const b = duel.bot;
+    if (!b) return;
+    if (!b.over) {
+      const m = BloquesDuelo.elegir(b, 2);
+      if (m) BloquesDuelo.colocar(b, m.i, m.r, m.c); else b.over = true;
+    }
+    updateDuel();
+    if (b.over) { stopBot(); if (duel.done) showDuelResult(); }
+  }
+  function startDuel(kind, turn = 0) {
+    if (window.NBX) NBX.tap();
+    stopBot();
+    if (!turn) { duel.kind = kind; duel.seed = (Math.random() * 4294967296) >>> 0; duel.scores = []; }
+    duel.turn = turn; duel.done = false;
+    G = { mode: kind, board: Array.from({ length: N }, () => Array(N).fill(0)), rng: rngOf(duel.seed), score: 0, lines: 0, run: null, over: false };
+    comboLast = null;
+    refill();
+    renderHud();
+    $('score').textContent = '0';
+    $('best').textContent = '';
+    show('game');
+    buildBoard();
+    renderBoard();
+    renderTray();
+    if (kind === 'duelbot') { duel.bot = BloquesDuelo.crear(duel.seed); duel.timer = setInterval(botStep, 900); }
+    else duel.bot = null;
+    updateDuel();
+  }
+  function endDuel(g) {
+    show('end');
+    $('btnDuelNext').classList.add('hidden');
+    duel.scores[duel.turn] = g.score;
+    duel.done = true;
+    if (duel.kind === 'duelbot') {
+      if (duel.bot && !duel.bot.over) {
+        // el bot termina rápido mientras se enseña el resultado provisional
+        stopBot(); duel.timer = setInterval(botStep, 80);
+        end = { mode: 'duel', score: g.score, lines: [], checking: false, title: () => T('duel_wait') };
+        $('btnAgain').classList.add('hidden'); $('btnHome').classList.add('hidden');
+        renderEnd();
+      } else showDuelResult();
+    } else if (duel.turn === 0) {
+      end = { mode: 'duel', score: g.score, lines: [], checking: false, title: () => T('duel_next', { name: duelName(1) }) };
+      $('btnAgain').classList.add('hidden'); $('btnHome').classList.add('hidden');
+      $('btnDuelNext').classList.remove('hidden');
+      renderEnd();
+    } else showDuelResult();
+  }
+  function showDuelResult() {
+    const a = duel.scores[0] || 0;
+    const b = duel.kind === 'duelbot' ? (duel.bot ? duel.bot.score : 0) : (duel.scores[1] || 0);
+    const names = duel.kind === 'duelbot' ? [T('duel_you'), T('duel_bot_name')] : [duelName(0), duelName(1)];
+    end = {
+      mode: 'duel', score: a, checking: false,
+      title: () => (a === b ? T('duel_tie') : T('duel_win', { name: a > b ? names[0] : names[1] })),
+      lines: [() => esc(names[0]) + ': ' + fmt(a), () => esc(names[1]) + ': ' + fmt(b)],
+    };
+    show('end');
+    $('btnAgain').classList.remove('hidden'); $('btnHome').classList.remove('hidden');
+    $('btnDuelNext').classList.add('hidden');
+    renderEnd();
+  }
+  $('btnDuelBot').onclick = () => startDuel('duelbot');
+  $('btnDuelPass').onclick = () => startDuel('duelpass');
+  $('btnDuelNext').onclick = () => startDuel('duelpass', 1);
+
   $('btnReto').onclick = () => startGame('reto');
   $('btnLibre').onclick = () => startGame('libre');
-  $('btnAgain').onclick = () => startGame('libre');
-  $('btnHome').onclick = () => renderHome();
+  $('btnAgain').onclick = () => (duel.kind && end && end.mode === 'duel' ? startDuel(duel.kind) : startGame('libre'));
+  $('btnHome').onclick = () => { stopBot(); renderHome(); };
   $('btnQuit').onclick = () => {
-    if (!G || G.over) return renderHome();
+    if (!G || G.over) { stopBot(); return renderHome(); }
+    if (G.mode.startsWith('duel')) { if (confirm(T('confirm_free'))) { stopBot(); G.over = true; renderHome(); } return; }
     if (confirm(T(G.mode === 'reto' ? 'confirm_reto' : 'confirm_free'))) endGame();
   };
 
