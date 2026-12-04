@@ -7,6 +7,7 @@
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 * { box-sizing: border-box; }
+@media (pointer: coarse) { [data-neblla-lang-switcher] select { min-height: 44px; min-width: 44px; } }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #9fc7e8; color: var(--ink); }
 #game { position: fixed; inset: 0; direction: ltr; }
 
